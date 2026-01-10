@@ -82,8 +82,18 @@ async def health():
 
 
 # ==================== STANDINGS ====================
+# Handle multiple endpoint formats used by Madden Companion App
 @app.post("/{platform}/{leagueId}/leagueteams")
 async def receive_standings(platform: str, leagueId: str, request: Request):
+    """Receive league standings/team info from Companion App (leagueteams format)"""
+    return await process_standings(platform, leagueId, request)
+
+@app.post("/{platform}/{leagueId}/standings")
+async def receive_standings_alt(platform: str, leagueId: str, request: Request):
+    """Receive league standings/team info from Companion App (standings format)"""
+    return await process_standings(platform, leagueId, request)
+
+async def process_standings(platform: str, leagueId: str, request: Request):
     """Receive league standings/team info from Companion App"""
     try:
         data = await request.json()
