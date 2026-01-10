@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
 import json
 import os
+import httpx
 
 app = FastAPI(
     title="Madden Export API",
@@ -37,6 +38,9 @@ latest_exports = {
     "player_stats": {},
     "last_updated": None
 }
+
+# Webhook URL for Discord bot notifications (set via environment variable)
+WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", None)
 
 
 def save_export(export_type: str, data: dict, identifier: str = None):
@@ -113,6 +117,17 @@ async def receive_standings(platform: str, leagueId: str, request: Request):
             
             # Save parsed standings
             save_export("standings_parsed", {"teams": standings_info})
+            
+            # Notify Discord bot via webhook if configured
+            if WEBHOOK_URL:
+                try:
+                    async with httpx.AsyncClient() as client:
+                        await client.post(WEBHOOK_URL, json={
+                            "content": f"📊 **Madden Export Received!**\nStandings updated for {len(teams)} teams.\nUse `/importstandings` to import playoff seedings.",
+                            "username": "Madden Export API"
+                        })
+                except Exception as webhook_error:
+                    print(f"Webhook notification failed: {webhook_error}")
         
         return {"status": "success", "message": "Standings received", "platform": platform, "leagueId": leagueId}
     
